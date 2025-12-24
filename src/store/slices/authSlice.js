@@ -47,7 +47,7 @@ export const resetPassword = createAsyncThunk('auth/resetPassword', async (data,
     }
 });
 
-// Initial state yes
+// Initial state
 const initialState = {
     user: null,
     isAuthenticated: false,
