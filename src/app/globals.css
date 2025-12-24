@@ -8,6 +8,15 @@
     }
 }
 
+/* Compact toast width fix */
+.react-hot-toast {
+    max-width: 360px !important;
+}
+
+.react-hot-toast > div {
+    width: fit-content !important;
+}
+
 @layer utilities {
     /* Glass effect */
     .glass-effect {
