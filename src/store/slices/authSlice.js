@@ -5,7 +5,12 @@ import api from '@/lib/api';
 export const login = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
     try {
         const response = await api.post('/auth/login', credentials);
-        return response.data.data;
+        const { token, data } = response.data;
+
+        // Save token
+        localStorage.setItem('token', token);
+
+        return data;
     } catch (error) {
         return rejectWithValue(error.message);
     }
@@ -14,17 +19,32 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
 export const logout = createAsyncThunk('auth/logout', async (_, { rejectWithValue }) => {
     try {
         await api.post('/auth/logout');
+
+        // Clear token
+        localStorage.removeItem('token');
+
         return null;
     } catch (error) {
+        // Even if API fails, clear local token
+        localStorage.removeItem('token');
         return rejectWithValue(error.message);
     }
 });
 
 export const loadUser = createAsyncThunk('auth/loadUser', async (_, { rejectWithValue }) => {
     try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('No token found');
+        }
+
         const response = await api.get('/auth/me', { skipAuthRedirect: true });
         return response.data.data;
     } catch (error) {
+        // If no token or invalid token, ensure we clear it to be safe
+        if (error.message === 'No token found' || error.response?.status === 401) {
+            localStorage.removeItem('token');
+        }
         return rejectWithValue(error.message);
     }
 });
