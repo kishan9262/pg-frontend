@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { fetchPGs } from '@/store/slices/pgSlice';
 import { fetchRooms, createRoom, updateRoom, deleteRoom, fetchBeds, createBed, updateBed, deleteBed } from '@/store/slices/roomSlice';
+import { showSuccess, showError } from '@/lib/toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
@@ -13,7 +14,9 @@ import EditButton from '@/components/EditButton';
 export default function RoomsPage() {
     const dispatch = useDispatch();
     const { pgs } = useSelector((state) => state.pg);
-    const { rooms, beds, loading } = useSelector((state) => state.room);
+    const { rooms, beds, loading, roomCreateLoading, roomUpdateLoading, bedCreateLoading, bedUpdateLoading } = useSelector(
+        (state) => state.room
+    );
 
     const [selectedPG, setSelectedPG] = useState('');
     const [activeTab, setActiveTab] = useState('rooms'); // 'rooms' or 'beds'
@@ -52,8 +55,12 @@ export default function RoomsPage() {
     const handleCreateRoom = async (data) => {
         const result = await dispatch(createRoom({ ...data, pg_id: selectedPG }));
         if (result.type === 'room/createRoom/fulfilled') {
+            showSuccess('Room created successfully!');
             setIsRoomCreateModalOpen(false);
             roomCreateForm.reset();
+        } else if (result.type === 'room/createRoom/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to create room';
+            showError(errorMessage);
         }
     };
 
@@ -68,9 +75,13 @@ export default function RoomsPage() {
     const handleUpdateRoom = async (data) => {
         const result = await dispatch(updateRoom({ id: editingRoom.id, data }));
         if (result.type === 'room/updateRoom/fulfilled') {
+            showSuccess('Room updated successfully!');
             setIsRoomEditModalOpen(false);
             setEditingRoom(null);
             dispatch(fetchRooms(selectedPG));
+        } else if (result.type === 'room/updateRoom/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to update room';
+            showError(errorMessage);
         }
     };
 
@@ -83,8 +94,12 @@ export default function RoomsPage() {
     const handleCreateBed = async (data) => {
         const result = await dispatch(createBed(data));
         if (result.type === 'room/createBed/fulfilled') {
+            showSuccess('Bed created successfully!');
             setIsBedCreateModalOpen(false);
             bedCreateForm.reset();
+        } else if (result.type === 'room/createBed/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to create bed';
+            showError(errorMessage);
         }
     };
 
@@ -101,10 +116,14 @@ export default function RoomsPage() {
     const handleUpdateBed = async (data) => {
         const result = await dispatch(updateBed({ id: editingBed.id, data }));
         if (result.type === 'room/updateBed/fulfilled') {
+            showSuccess('Bed updated successfully!');
             setIsBedEditModalOpen(false);
             setEditingBed(null);
             dispatch(fetchBeds({ pg_id: selectedPG })); // Refresh bed list to show updated status
             dispatch(fetchPGs()); // Refresh PG stats
+        } else if (result.type === 'room/updateBed/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to update bed';
+            showError(errorMessage);
         }
     };
 
@@ -343,10 +362,36 @@ export default function RoomsPage() {
                         </div>
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg"
+                            disabled={roomCreateLoading}
+                            className="w-full py-2 bg-purple-500 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2"
                         >
-                            Create
+                            {roomCreateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Creating...
+                                </>
+                            ) : (
+                                'Create'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -364,10 +409,36 @@ export default function RoomsPage() {
                         </div>
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg"
+                            disabled={roomUpdateLoading}
+                            className="w-full py-2 bg-purple-500 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2"
                         >
-                            Update
+                            {roomUpdateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Updating...
+                                </>
+                            ) : (
+                                'Update'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -410,10 +481,36 @@ export default function RoomsPage() {
                         </div>
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg"
+                            disabled={bedCreateLoading}
+                            className="w-full py-2 bg-pink-500 hover:bg-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2"
                         >
-                            Create
+                            {bedCreateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Creating...
+                                </>
+                            ) : (
+                                'Create'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -455,10 +552,36 @@ export default function RoomsPage() {
                         </div>
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg"
+                            disabled={bedUpdateLoading}
+                            className="w-full py-2 bg-pink-500 hover:bg-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2"
                         >
-                            Update
+                            {bedUpdateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Updating...
+                                </>
+                            ) : (
+                                'Update'
+                            )}
                         </button>
                     </form>
                 </Modal>

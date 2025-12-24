@@ -16,7 +16,11 @@ export const createPG = createAsyncThunk('pg/createPG', async (pgData, { rejectW
         const response = await api.post('/pg', pgData);
         return response.data.data;
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -25,7 +29,11 @@ export const updatePG = createAsyncThunk('pg/updatePG', async ({ id, data }, { r
         await api.put(`/pg/${id}`, data);
         return { id, data };
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -62,6 +70,9 @@ const initialState = {
     pgHierarchy: null,
     dashboardStats: null,
     loading: false,
+    createLoading: false,
+    updateLoading: false,
+    deleteLoading: false,
     error: null,
 };
 
@@ -91,27 +102,44 @@ const pgSlice = createSlice({
             })
             // Create PG
             .addCase(createPG.pending, (state) => {
-                state.loading = true;
+                state.createLoading = true;
                 state.error = null;
             })
             .addCase(createPG.fulfilled, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.pgs.unshift(action.payload);
             })
             .addCase(createPG.rejected, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.error = action.payload;
             })
             // Update PG
+            .addCase(updatePG.pending, (state) => {
+                state.updateLoading = true;
+                state.error = null;
+            })
             .addCase(updatePG.fulfilled, (state, action) => {
+                state.updateLoading = false;
                 const index = state.pgs.findIndex((pg) => pg.id === action.payload.id);
                 if (index !== -1) {
                     state.pgs[index] = { ...state.pgs[index], ...action.payload.data };
                 }
             })
+            .addCase(updatePG.rejected, (state, action) => {
+                state.updateLoading = false;
+                state.error = action.payload;
+            })
             // Delete PG
+            .addCase(deletePG.pending, (state) => {
+                state.deleteLoading = true;
+            })
             .addCase(deletePG.fulfilled, (state, action) => {
+                state.deleteLoading = false;
                 state.pgs = state.pgs.filter((pg) => pg.id !== action.payload);
+            })
+            .addCase(deletePG.rejected, (state, action) => {
+                state.deleteLoading = false;
+                state.error = action.payload;
             })
             // Fetch PG Hierarchy
             .addCase(fetchPGHierarchy.pending, (state) => {

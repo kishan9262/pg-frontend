@@ -17,7 +17,11 @@ export const createRoom = createAsyncThunk('room/createRoom', async (roomData, {
         const response = await api.post('/room', roomData);
         return response.data.data;
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -26,7 +30,11 @@ export const updateRoom = createAsyncThunk('room/updateRoom', async ({ id, data 
         await api.put(`/room/${id}`, data);
         return { id, data };
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -56,7 +64,11 @@ export const createBed = createAsyncThunk('room/createBed', async (bedData, { re
         const response = await api.post('/bed', bedData);
         return response.data.data;
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -65,7 +77,11 @@ export const updateBed = createAsyncThunk('room/updateBed', async ({ id, data },
         await api.put(`/bed/${id}`, data);
         return { id, data };
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -83,6 +99,12 @@ const initialState = {
     rooms: [],
     beds: [],
     loading: false,
+    roomCreateLoading: false,
+    roomUpdateLoading: false,
+    roomDeleteLoading: false,
+    bedCreateLoading: false,
+    bedUpdateLoading: false,
+    bedDeleteLoading: false,
     error: null,
 };
 
@@ -111,19 +133,43 @@ const roomSlice = createSlice({
                 state.error = action.payload;
             })
             // Create Room
+            .addCase(createRoom.pending, (state) => {
+                state.roomCreateLoading = true;
+            })
             .addCase(createRoom.fulfilled, (state, action) => {
+                state.roomCreateLoading = false;
                 state.rooms.unshift(action.payload);
             })
+            .addCase(createRoom.rejected, (state, action) => {
+                state.roomCreateLoading = false;
+                state.error = action.payload;
+            })
             // Update Room
+            .addCase(updateRoom.pending, (state) => {
+                state.roomUpdateLoading = true;
+            })
             .addCase(updateRoom.fulfilled, (state, action) => {
+                state.roomUpdateLoading = false;
                 const index = state.rooms.findIndex((room) => room.id === action.payload.id);
                 if (index !== -1) {
                     state.rooms[index] = { ...state.rooms[index], ...action.payload.data };
                 }
             })
+            .addCase(updateRoom.rejected, (state, action) => {
+                state.roomUpdateLoading = false;
+                state.error = action.payload;
+            })
             // Delete Room
+            .addCase(deleteRoom.pending, (state) => {
+                state.roomDeleteLoading = true;
+            })
             .addCase(deleteRoom.fulfilled, (state, action) => {
+                state.roomDeleteLoading = false;
                 state.rooms = state.rooms.filter((room) => room.id !== action.payload);
+            })
+            .addCase(deleteRoom.rejected, (state, action) => {
+                state.roomDeleteLoading = false;
+                state.error = action.payload;
             })
             // Fetch Beds
             .addCase(fetchBeds.pending, (state) => {
@@ -139,19 +185,43 @@ const roomSlice = createSlice({
                 state.error = action.payload;
             })
             // Create Bed
+            .addCase(createBed.pending, (state) => {
+                state.bedCreateLoading = true;
+            })
             .addCase(createBed.fulfilled, (state, action) => {
+                state.bedCreateLoading = false;
                 state.beds.unshift(action.payload);
             })
+            .addCase(createBed.rejected, (state, action) => {
+                state.bedCreateLoading = false;
+                state.error = action.payload;
+            })
             // Update Bed
+            .addCase(updateBed.pending, (state) => {
+                state.bedUpdateLoading = true;
+            })
             .addCase(updateBed.fulfilled, (state, action) => {
+                state.bedUpdateLoading = false;
                 const index = state.beds.findIndex((bed) => bed.id === action.payload.id);
                 if (index !== -1) {
                     state.beds[index] = { ...state.beds[index], ...action.payload.data };
                 }
             })
+            .addCase(updateBed.rejected, (state, action) => {
+                state.bedUpdateLoading = false;
+                state.error = action.payload;
+            })
             // Delete Bed
+            .addCase(deleteBed.pending, (state) => {
+                state.bedDeleteLoading = true;
+            })
             .addCase(deleteBed.fulfilled, (state, action) => {
+                state.bedDeleteLoading = false;
                 state.beds = state.beds.filter((bed) => bed.id !== action.payload);
+            })
+            .addCase(deleteBed.rejected, (state, action) => {
+                state.bedDeleteLoading = false;
+                state.error = action.payload;
             });
     },
 });

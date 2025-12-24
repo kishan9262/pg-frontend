@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { fetchTenants, createTenant, updateTenant, deleteTenant } from '@/store/slices/tenantSlice';
 import { fetchPGs } from '@/store/slices/pgSlice';
 import { fetchBeds } from '@/store/slices/roomSlice';
+import { showSuccess, showError } from '@/lib/toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
@@ -13,7 +14,7 @@ import EditButton from '@/components/EditButton';
 
 export default function TenantsPage() {
     const dispatch = useDispatch();
-    const { tenants, loading } = useSelector((state) => state.tenant);
+    const { tenants, loading, createLoading, updateLoading } = useSelector((state) => state.tenant);
     const { pgs } = useSelector((state) => state.pg);
     const { beds } = useSelector((state) => state.room);
 
@@ -40,11 +41,15 @@ export default function TenantsPage() {
     const onCreateSubmit = async (data) => {
         const result = await dispatch(createTenant(data));
         if (result.type === 'tenant/createTenant/fulfilled') {
+            showSuccess('Tenant added successfully!');
             setIsCreateModalOpen(false);
             createForm.reset();
             dispatch(fetchTenants()); // Refresh tenant list
             dispatch(fetchBeds({ pg_id: data.pg_id })); // Refresh beds to update status
             dispatch(fetchPGs()); // Refresh PG stats
+        } else if (result.type === 'tenant/createTenant/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to add tenant';
+            showError(errorMessage);
         }
     };
 
@@ -61,11 +66,15 @@ export default function TenantsPage() {
     const onEditSubmit = async (data) => {
         const result = await dispatch(updateTenant({ id: editingTenant.id, data }));
         if (result.type === 'tenant/updateTenant/fulfilled') {
+            showSuccess('Tenant updated successfully!');
             setIsEditModalOpen(false);
             setEditingTenant(null);
             dispatch(fetchTenants()); // Refresh tenant list
             dispatch(fetchBeds({ pg_id: editingTenant.pg_id })); // Refresh beds to update status
             dispatch(fetchPGs()); // Refresh PG stats
+        } else if (result.type === 'tenant/updateTenant/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to update tenant';
+            showError(errorMessage);
         }
     };
 
@@ -289,10 +298,36 @@ export default function TenantsPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2 mt-4"
+                            disabled={createLoading}
+                            className="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2 mt-4"
                         >
-                            {loading ? 'Adding...' : 'Add Tenant'}
+                            {createLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Adding...
+                                </>
+                            ) : (
+                                'Add Tenant'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -339,10 +374,36 @@ export default function TenantsPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold rounded-lg shadow-lg"
+                            disabled={updateLoading}
+                            className="w-full py-3 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
                         >
-                            {loading ? 'Updating...' : 'Update Tenant'}
+                            {updateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Updating...
+                                </>
+                            ) : (
+                                'Update Tenant'
+                            )}
                         </button>
                     </form>
                 </Modal>

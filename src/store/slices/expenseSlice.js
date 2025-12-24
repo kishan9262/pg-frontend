@@ -18,7 +18,11 @@ export const createExpense = createAsyncThunk('expense/createExpense', async (ex
         const response = await api.post('/expense', expenseData);
         return response.data.data;
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -27,7 +31,11 @@ export const updateExpense = createAsyncThunk('expense/updateExpense', async ({ 
         await api.put(`/expense/${id}`, data);
         return { id, data };
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -54,6 +62,9 @@ const initialState = {
     expenses: [],
     monthlyBreakdown: [],
     loading: false,
+    createLoading: false,
+    updateLoading: false,
+    deleteLoading: false,
     error: null,
 };
 
@@ -83,27 +94,44 @@ const expenseSlice = createSlice({
             })
             // Create Expense
             .addCase(createExpense.pending, (state) => {
-                state.loading = true;
+                state.createLoading = true;
                 state.error = null;
             })
             .addCase(createExpense.fulfilled, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.expenses.unshift(action.payload);
             })
             .addCase(createExpense.rejected, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.error = action.payload;
             })
             // Update Expense
+            .addCase(updateExpense.pending, (state) => {
+                state.updateLoading = true;
+                state.error = null;
+            })
             .addCase(updateExpense.fulfilled, (state, action) => {
+                state.updateLoading = false;
                 const index = state.expenses.findIndex((e) => e.id === action.payload.id);
                 if (index !== -1) {
                     state.expenses[index] = { ...state.expenses[index], ...action.payload.data };
                 }
             })
+            .addCase(updateExpense.rejected, (state, action) => {
+                state.updateLoading = false;
+                state.error = action.payload;
+            })
             // Delete Expense
+            .addCase(deleteExpense.pending, (state) => {
+                state.deleteLoading = true;
+            })
             .addCase(deleteExpense.fulfilled, (state, action) => {
+                state.deleteLoading = false;
                 state.expenses = state.expenses.filter((e) => e.id !== action.payload);
+            })
+            .addCase(deleteExpense.rejected, (state, action) => {
+                state.deleteLoading = false;
+                state.error = action.payload;
             })
             // Fetch Monthly Breakdown
             .addCase(fetchMonthlyBreakdown.fulfilled, (state, action) => {

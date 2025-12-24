@@ -8,7 +8,7 @@ export default function EditButton({ onClick, className = '' }) {
     return (
         <button
             onClick={onClick}
-            className={`p-2 text-white/40 hover:text-blue-400 transition-colors rounded-lg hover:bg-white/5 ${className}`}
+            className={`p-2 text-slate-500 dark:text-white/40 hover:text-blue-500 dark:hover:text-blue-400 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 ${className}`}
             aria-label="Edit"
             title="Edit"
         >

@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { fetchExpenses, createExpense, updateExpense, deleteExpense } from '@/store/slices/expenseSlice';
 import { fetchPGs } from '@/store/slices/pgSlice';
+import { showSuccess, showError } from '@/lib/toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
@@ -12,7 +13,7 @@ import EditButton from '@/components/EditButton';
 
 export default function ExpensesPage() {
     const dispatch = useDispatch();
-    const { expenses, loading } = useSelector((state) => state.expense);
+    const { expenses, loading, createLoading, updateLoading } = useSelector((state) => state.expense);
     const { pgs } = useSelector((state) => state.pg);
 
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -31,9 +32,13 @@ export default function ExpensesPage() {
     const onCreateSubmit = async (data) => {
         const result = await dispatch(createExpense(data));
         if (result.type === 'expense/createExpense/fulfilled') {
+            showSuccess('Expense added successfully!');
             setIsCreateModalOpen(false);
             createForm.reset();
             dispatch(fetchExpenses(selectedPG ? { pg_id: selectedPG } : {}));
+        } else if (result.type === 'expense/createExpense/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to add expense';
+            showError(errorMessage);
         }
     };
 
@@ -52,9 +57,14 @@ export default function ExpensesPage() {
     const onEditSubmit = async (data) => {
         const result = await dispatch(updateExpense({ id: editingExpense.id, data }));
         if (result.type === 'expense/updateExpense/fulfilled') {
+            showSuccess('Expense updated successfully!');
             setIsEditModalOpen(false);
             setEditingExpense(null);
             dispatch(fetchExpenses(selectedPG ? { pg_id: selectedPG } : {}));
+        } else if (result.type === 'expense/updateExpense/rejected') {
+            const errorMessage =
+                typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to update expense';
+            showError(errorMessage);
         }
     };
 
@@ -293,10 +303,36 @@ export default function ExpensesPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2 mt-4"
+                            disabled={createLoading}
+                            className="w-full py-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2 mt-4"
                         >
-                            {loading ? 'Adding...' : 'Add Expense'}
+                            {createLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Adding...
+                                </>
+                            ) : (
+                                'Add Expense'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -376,10 +412,36 @@ export default function ExpensesPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-semibold rounded-lg shadow-lg"
+                            disabled={updateLoading}
+                            className="w-full py-3 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
                         >
-                            {loading ? 'Updating...' : 'Update Expense'}
+                            {updateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Updating...
+                                </>
+                            ) : (
+                                'Update Expense'
+                            )}
                         </button>
                     </form>
                 </Modal>

@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { fetchPGs, createPG, updatePG, deletePG } from '@/store/slices/pgSlice';
+import { showSuccess, showError } from '@/lib/toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
@@ -13,7 +14,7 @@ import EditButton from '@/components/EditButton';
 export default function PGsPage() {
     const router = useRouter();
     const dispatch = useDispatch();
-    const { pgs, loading } = useSelector((state) => state.pg);
+    const { pgs, loading, createLoading, updateLoading } = useSelector((state) => state.pg);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editingPG, setEditingPG] = useState(null);
@@ -28,8 +29,13 @@ export default function PGsPage() {
     const onCreateSubmit = async (data) => {
         const result = await dispatch(createPG(data));
         if (result.type === 'pg/createPG/fulfilled') {
+            showSuccess('PG created successfully!');
             setIsCreateModalOpen(false);
             createForm.reset();
+        } else if (result.type === 'pg/createPG/rejected') {
+            // Check if error is a string or an object with message
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to create PG';
+            showError(errorMessage);
         }
     };
 
@@ -45,9 +51,13 @@ export default function PGsPage() {
     const onEditSubmit = async (data) => {
         const result = await dispatch(updatePG({ id: editingPG.id, data }));
         if (result.type === 'pg/updatePG/fulfilled') {
+            showSuccess('PG updated successfully!');
             setIsEditModalOpen(false);
             setEditingPG(null);
             dispatch(fetchPGs()); // Refresh list
+        } else if (result.type === 'pg/updatePG/rejected') {
+            const errorMessage = typeof result.payload === 'string' ? result.payload : result.payload?.message || 'Failed to update PG';
+            showError(errorMessage);
         }
     };
 
@@ -224,10 +234,36 @@ export default function PGsPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
+                            disabled={createLoading}
+                            className="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
                         >
-                            {loading ? 'Creating...' : 'Create PG'}
+                            {createLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Creating...
+                                </>
+                            ) : (
+                                'Create PG'
+                            )}
                         </button>
                     </form>
                 </Modal>
@@ -261,10 +297,36 @@ export default function PGsPage() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
+                            disabled={updateLoading}
+                            className="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-lg flex items-center justify-center gap-2"
                         >
-                            {loading ? 'Updating...' : 'Update PG'}
+                            {updateLoading ? (
+                                <>
+                                    <svg
+                                        className="animate-spin h-5 w-5"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <circle
+                                            className="opacity-25"
+                                            cx="12"
+                                            cy="12"
+                                            r="10"
+                                            stroke="currentColor"
+                                            strokeWidth="4"
+                                        ></circle>
+                                        <path
+                                            className="opacity-75"
+                                            fill="currentColor"
+                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                        ></path>
+                                    </svg>
+                                    Updating...
+                                </>
+                            ) : (
+                                'Update PG'
+                            )}
                         </button>
                     </form>
                 </Modal>

@@ -18,7 +18,11 @@ export const createTenant = createAsyncThunk('tenant/createTenant', async (tenan
         const response = await api.post('/tenant', tenantData);
         return response.data.data;
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -27,7 +31,11 @@ export const updateTenant = createAsyncThunk('tenant/updateTenant', async ({ id,
         await api.put(`/tenant/${id}`, data);
         return { id, data };
     } catch (error) {
-        return rejectWithValue(error.message);
+        const errorData = {
+            message: error.message,
+            fieldErrors: error.response?.data?.errors || null,
+        };
+        return rejectWithValue(errorData);
     }
 });
 
@@ -44,6 +52,9 @@ export const deleteTenant = createAsyncThunk('tenant/deleteTenant', async (id, {
 const initialState = {
     tenants: [],
     loading: false,
+    createLoading: false,
+    updateLoading: false,
+    deleteLoading: false,
     error: null,
 };
 
@@ -73,27 +84,44 @@ const tenantSlice = createSlice({
             })
             // Create Tenant
             .addCase(createTenant.pending, (state) => {
-                state.loading = true;
+                state.createLoading = true;
                 state.error = null;
             })
             .addCase(createTenant.fulfilled, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.tenants.unshift(action.payload);
             })
             .addCase(createTenant.rejected, (state, action) => {
-                state.loading = false;
+                state.createLoading = false;
                 state.error = action.payload;
             })
             // Update Tenant
+            .addCase(updateTenant.pending, (state) => {
+                state.updateLoading = true;
+                state.error = null;
+            })
             .addCase(updateTenant.fulfilled, (state, action) => {
+                state.updateLoading = false;
                 const index = state.tenants.findIndex((t) => t.id === action.payload.id);
                 if (index !== -1) {
                     state.tenants[index] = { ...state.tenants[index], ...action.payload.data };
                 }
             })
+            .addCase(updateTenant.rejected, (state, action) => {
+                state.updateLoading = false;
+                state.error = action.payload;
+            })
             // Delete Tenant
+            .addCase(deleteTenant.pending, (state) => {
+                state.deleteLoading = true;
+            })
             .addCase(deleteTenant.fulfilled, (state, action) => {
+                state.deleteLoading = false;
                 state.tenants = state.tenants.filter((t) => t.id !== action.payload);
+            })
+            .addCase(deleteTenant.rejected, (state, action) => {
+                state.deleteLoading = false;
+                state.error = action.payload;
             });
     },
 });
