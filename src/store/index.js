@@ -4,6 +4,7 @@ import pgReducer from './slices/pgSlice';
 import roomReducer from './slices/roomSlice';
 import tenantReducer from './slices/tenantSlice';
 import expenseReducer from './slices/expenseSlice';
+import depositReducer from './slices/depositSlice';
 
 export const store = configureStore({
     reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
         room: roomReducer,
         tenant: tenantReducer,
         expense: expenseReducer,
+        deposit: depositReducer,
     },
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({
