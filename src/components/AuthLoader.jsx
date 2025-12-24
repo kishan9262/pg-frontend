@@ -2,18 +2,24 @@
 
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { loadUser } from '@/store/slices/authSlice';
+import { usePathname } from 'next/navigation';
+import { loadUser, stopLoading } from '@/store/slices/authSlice';
 
 export default function AuthLoader({ children }) {
     const dispatch = useDispatch();
+    const pathname = usePathname();
     const loaded = useRef(false);
 
     useEffect(() => {
         if (!loaded.current) {
-            dispatch(loadUser());
+            if (pathname === '/login') {
+                dispatch(stopLoading());
+            } else {
+                dispatch(loadUser());
+            }
             loaded.current = true;
         }
-    }, [dispatch]);
+    }, [dispatch, pathname]);
 
     return children;
 }

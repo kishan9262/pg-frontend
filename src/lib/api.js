@@ -31,7 +31,7 @@ api.interceptors.response.use(
             const message = error.response.data?.error || error.response.data?.message || 'An error occurred';
 
             // Handle 401 unauthorized globally
-            if (error.response.status === 401) {
+            if (error.response.status === 401 && !error.config?.skipAuthRedirect) {
                 // Redirect to login on auth failure
                 if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
                     window.location.href = '/login';

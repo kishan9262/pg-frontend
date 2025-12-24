@@ -22,7 +22,7 @@ export const logout = createAsyncThunk('auth/logout', async (_, { rejectWithValu
 
 export const loadUser = createAsyncThunk('auth/loadUser', async (_, { rejectWithValue }) => {
     try {
-        const response = await api.get('/auth/me');
+        const response = await api.get('/auth/me', { skipAuthRedirect: true });
         return response.data.data;
     } catch (error) {
         return rejectWithValue(error.message);
@@ -66,6 +66,9 @@ const authSlice = createSlice({
         },
         clearResetToken: (state) => {
             state.resetToken = null;
+        },
+        stopLoading: (state) => {
+            state.loading = false;
         },
     },
     extraReducers: (builder) => {
@@ -148,5 +151,5 @@ const authSlice = createSlice({
     },
 });
 
-export const { clearError, clearResetToken } = authSlice.actions;
+export const { clearError, clearResetToken, stopLoading } = authSlice.actions;
 export default authSlice.reducer;
